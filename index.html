@@ -1,0 +1,1387 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Sheru Bhai Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%;overflow:hidden}
+  body{
+    font-family:"Baloo 2",system-ui,-apple-system,"Segoe UI",sans-serif;
+    background:#7ec850;color:#1c1608;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  button{font-family:inherit;cursor:pointer;touch-action:none}
+  #wrap{position:fixed;inset:0;overflow:hidden;background:#7ec850}
+  #game{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+  /* ---------- HUD ---------- */
+  #hud{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:8px;right:8px;
+    display:flex;gap:8px;align-items:flex-start;pointer-events:none;z-index:5}
+  .pill{background:rgba(20,14,2,.82);color:#ffd94d;border:2px solid #ffd94d;border-radius:999px;
+    padding:5px 14px;font-weight:800;font-size:16px;line-height:1.25;white-space:nowrap;
+    box-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .pill small{display:block;font-size:10px;letter-spacing:.08em;color:#ffe9a8;font-weight:700}
+  #hud>div:first-child{flex:none}
+  #mission{flex:1;min-width:0;margin:0 auto;background:rgba(255,255,255,.94);color:#3a2a00;border:2px solid #f5b301;
+    border-radius:16px;padding:5px 14px;font-weight:800;font-size:15px;text-align:center;
+    box-shadow:0 3px 0 rgba(0,0,0,.25);max-width:46vw}
+  #mission small{display:block;font-size:10px;letter-spacing:.1em;color:#b07d00}
+  #hudRight{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+  .iconBtn{pointer-events:auto;width:48px;height:48px;border-radius:50%;border:2px solid #ffd94d;
+    background:rgba(20,14,2,.85);color:#fff;font-size:22px;line-height:1;
+    box-shadow:0 3px 0 rgba(0,0,0,.35)}
+  .iconBtn:active{transform:translateY(2px);box-shadow:none}
+  #minimap{width:104px;height:78px;border-radius:12px;border:2px solid rgba(255,217,77,.9);
+    background:#5da843;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+  #toast{position:absolute;top:calc(96px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%) scale(.9);
+    background:#1c1608;color:#ffd94d;border:2px solid #ffd94d;border-radius:999px;padding:8px 20px;
+    font-weight:800;font-size:17px;z-index:6;opacity:0;pointer-events:none;transition:.22s;
+    max-width:92vw;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  #toast.show{opacity:1;transform:translateX(-50%) scale(1)}
+
+  /* ---------- Controls ---------- */
+  .ctlZone{position:absolute;z-index:5;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #leftZone{left:14px}
+  #rightZone{right:14px;display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+  #joyBase{width:132px;height:132px;border-radius:50%;background:rgba(20,14,2,.35);
+    border:3px solid rgba(255,255,255,.75);position:relative;touch-action:none}
+  #joyKnob{width:58px;height:58px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffe98a,#f5b301);
+    border:3px solid #7a5500;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+    box-shadow:0 4px 0 rgba(0,0,0,.35);display:grid;place-items:center;font-size:24px}
+  .bigBtn{border-radius:20px;border:3px solid rgba(0,0,0,.45);font-weight:800;color:#fff;
+    box-shadow:0 5px 0 rgba(0,0,0,.4);padding:10px 16px;font-size:17px;line-height:1.15;min-height:56px}
+  .bigBtn:active,.bigBtn.held{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+  #paisaBtn{background:linear-gradient(180deg,#37c978,#159947);font-size:19px;min-width:132px}
+  .rowBtns{display:flex;gap:10px}
+  #phoneBtn{background:linear-gradient(180deg,#4a4a55,#23232b);min-width:96px}
+  #danceBtn{background:linear-gradient(180deg,#b45ce0,#7d2fb5);min-width:96px}
+  #contextBtn{position:absolute;left:50%;transform:translateX(-50%);z-index:6;display:none;
+    bottom:calc(158px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    background:linear-gradient(180deg,#ffb03a,#f07d00);font-size:19px;min-width:190px}
+  #contextBtn:active{transform:translateX(-50%) translateY(4px)}
+
+  /* driving */
+  #steerZone{display:none;gap:12px}
+  .steerBtn{width:78px;height:78px;border-radius:50%;border:3px solid rgba(0,0,0,.45);
+    background:rgba(20,14,2,.72);color:#ffd94d;font-size:36px;font-weight:800;
+    box-shadow:0 5px 0 rgba(0,0,0,.4)}
+  .steerBtn:active,.steerBtn.held{transform:translateY(4px);box-shadow:none;background:#f5b301;color:#1c1608}
+  #pedals{display:none;gap:10px;align-items:flex-end}
+  .pedal{border-radius:18px;border:3px solid rgba(0,0,0,.45);color:#fff;font-weight:800;
+    box-shadow:0 6px 0 rgba(0,0,0,.4);font-size:16px;line-height:1.15}
+  .pedal:active,.pedal.held{transform:translateY(5px);box-shadow:0 1px 0 rgba(0,0,0,.4)}
+  #raceBtn{width:92px;height:148px;background:linear-gradient(180deg,#37c978,#0e8a3e);font-size:19px}
+  #brakeBtn{width:84px;height:104px;background:linear-gradient(180deg,#f0564a,#c1271b)}
+  #driveRow{display:none;gap:10px}
+  #nitroBtn{background:linear-gradient(180deg,#ff9a3d,#e85d04);min-width:96px}
+  #hornBtn{background:linear-gradient(180deg,#3d9bff,#1663c7);min-width:96px}
+  #speedo{position:absolute;left:50%;transform:translateX(-50%);z-index:5;display:none;
+    bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:118px;height:118px;border-radius:50%;background:rgba(20,14,2,.85);
+    border:4px solid #ffd94d;color:#fff;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  #speedNum{font-size:36px;font-weight:800;line-height:1;margin-top:26px;color:#ffd94d}
+  #speedo small{font-size:12px;font-weight:700;letter-spacing:.1em;color:#ffe9a8}
+  #needle{position:absolute;left:50%;bottom:50%;width:4px;height:42px;background:#f0564a;
+    border-radius:4px;transform-origin:50% 100%;transform:translateX(-50%) rotate(-110deg)}
+  body.driving #joyBase,body.driving #danceBtn{display:none}
+  body.driving #steerZone{display:flex}
+  body.driving #pedals{display:flex}
+  body.driving #driveRow{display:flex}
+  body.driving #speedo{display:block}
+  body.driving #paisaBtn{min-width:112px;font-size:16px;min-height:48px;padding:7px 12px}
+  body.driving #speedo{left:8px;transform:none;bottom:auto;
+    top:calc(126px + env(safe-area-inset-top,0px));width:92px;height:92px}
+  body.driving #speedNum{font-size:27px;margin-top:19px}
+  body.driving #needle{height:32px}
+  body.driving #contextBtn{left:14px;transform:none;min-width:154px;font-size:16px;padding:9px 10px;
+    bottom:calc(188px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.driving #contextBtn:active{transform:translateY(4px)}
+  #raceBtn{padding:6px 2px}
+  #raceBtn small{font-size:10.5px;letter-spacing:0}
+
+  /* ---------- Start screen ---------- */
+  #start{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:14px;text-align:center;padding:20px;
+    background:linear-gradient(180deg,#ffe259 0%,#ffa751 55%,#ff7b54 100%)}
+  #start .lion{width:128px;height:128px;border-radius:50%;background:#fff7dd;border:5px solid #f5b301;
+    display:grid;place-items:center;font-size:76px;box-shadow:0 10px 0 rgba(0,0,0,.18)}
+  #start h1{margin:0;font-size:clamp(40px,9vw,72px);font-weight:800;line-height:1;color:#1c1608;
+    text-shadow:0 3px 0 #fff3c4}
+  #start p{margin:0;font-size:clamp(16px,4vw,21px);font-weight:700;color:#5a3b00;max-width:560px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px}
+  .chip{background:rgba(255,255,255,.85);border:2px solid #f5b301;border-radius:999px;
+    padding:6px 14px;font-weight:800;font-size:15px;color:#5a3b00}
+  #playBtn{background:linear-gradient(180deg,#37c978,#0e8a3e);color:#fff;border:4px solid #075c28;
+    border-radius:999px;font-size:clamp(26px,6vw,36px);font-weight:800;padding:14px 64px;
+    box-shadow:0 8px 0 #075c28;min-height:64px}
+  #playBtn:active{transform:translateY(6px);box-shadow:0 2px 0 #075c28}
+  #start .help{font-size:14px;color:#6b4700;font-weight:700;max-width:520px;line-height:1.5}
+  #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:15;transition:opacity .35s}
+
+  /* ---------- Phone ---------- */
+  #phoneWrap{position:absolute;inset:0;z-index:18;display:none;place-items:center;
+    background:rgba(10,8,2,.55);padding:14px;
+    padding-bottom:calc(14px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  #phoneWrap.open{display:grid}
+  #phone{width:min(392px,94vw);height:min(720px,92dvh);background:#111;border-radius:42px;
+    border:4px solid #333;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,.55);display:flex}
+  #screen{flex:1;background:linear-gradient(180deg,#2b1055,#7597de);border-radius:34px;overflow:hidden;
+    display:flex;flex-direction:column;position:relative;color:#fff}
+  #statusBar{display:flex;justify-content:space-between;align-items:center;padding:10px 18px 4px;
+    font-weight:800;font-size:14px}
+  #notch{width:96px;height:22px;background:#111;border-radius:999px}
+  #phoneBody{flex:1;overflow-y:auto;overflow-x:hidden;padding:10px 14px 16px;touch-action:pan-y;
+    scrollbar-width:none}
+  #phoneBody::-webkit-scrollbar{display:none}
+  #phoneFoot{display:flex;justify-content:center;padding:8px 0 12px}
+  #homeBar{width:130px;height:5px;border-radius:99px;background:rgba(255,255,255,.85);border:none;padding:0;min-height:20px}
+  .phoneTitle{font-size:26px;font-weight:800;margin:6px 2px 2px}
+  .phoneSub{font-size:15px;font-weight:700;opacity:.92;margin:0 2px 14px}
+  #apps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 10px;margin-top:10px}
+  .app{background:none;border:none;color:#fff;font-weight:800;font-size:13px;line-height:1.2;
+    display:flex;flex-direction:column;align-items:center;gap:6px;padding:2px;min-height:84px}
+  .appIcon{width:62px;height:62px;border-radius:18px;display:grid;place-items:center;font-size:32px;
+    box-shadow:0 5px 0 rgba(0,0,0,.3);border:2px solid rgba(255,255,255,.5)}
+  .app:active .appIcon{transform:scale(.92)}
+  .backBtn{background:rgba(255,255,255,.92);color:#1c1608;border:none;border-radius:999px;
+    font-weight:800;font-size:15px;padding:8px 18px;min-height:44px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+  .phoneTop{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .phoneTop h2{margin:0;font-size:24px;font-weight:800}
+
+  /* garage */
+  .carCard{background:rgba(255,255,255,.96);color:#1c1608;border-radius:20px;padding:12px;
+    display:flex;gap:12px;align-items:center;margin-bottom:12px;box-shadow:0 4px 0 rgba(0,0,0,.25)}
+  .carCard .thumb{width:104px;height:64px;border-radius:14px;display:grid;place-items:center;flex:none}
+  .carCard h3{margin:0;font-size:18px;line-height:1.15}
+  .carCard p{margin:2px 0 4px;font-size:13px;font-weight:700;color:#6b5a2a;line-height:1.3}
+  .stars{color:#f5b301;font-size:15px;letter-spacing:2px}
+  .callBtn{margin-left:auto;flex:none;background:linear-gradient(180deg,#37c978,#0e8a3e);color:#fff;
+    border:3px solid #075c28;border-radius:16px;font-weight:800;font-size:16px;padding:12px 14px;
+    min-height:56px;box-shadow:0 4px 0 #075c28;line-height:1.15}
+  .callBtn:active{transform:translateY(3px);box-shadow:none}
+
+  /* instagram */
+  #screen.insta{background:#fff;color:#111}
+  .stories{display:flex;gap:14px;overflow-x:auto;padding:4px 2px 12px;scrollbar-width:none;touch-action:pan-x}
+  .stories::-webkit-scrollbar{display:none}
+  .story{flex:none;text-align:center;font-size:11px;font-weight:800;width:66px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .story .ring{width:60px;height:60px;border-radius:50%;margin:0 auto 4px;display:grid;place-items:center;
+    font-size:30px;background:#fff;border:3px solid #e1306c;box-shadow:0 0 0 2px #fcaf45}
+  .post{border-top:1px solid #e6e6e6;padding:12px 0 16px}
+  .postHead{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+  .avatar{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:23px;
+    background:#fff7dd;border:2px solid #e1306c;flex:none}
+  .postHead b{font-size:16px}
+  .postHead small{display:block;color:#666;font-weight:700}
+  .followBtn{margin-left:auto;background:#0095f6;color:#fff;border:none;border-radius:10px;
+    font-weight:800;padding:9px 16px;min-height:44px;font-size:14px}
+  .followBtn.following{background:#efefef;color:#111}
+  .postImg{border-radius:18px;min-height:220px;display:grid;place-items:center;font-size:96px;
+    text-align:center;padding:18px;line-height:1.2;overflow:hidden}
+  .postImg img{width:100%;height:auto;display:block;border-radius:18px}
+  .postImg .cap2{font-size:20px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .likeRow{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .likeBtn{background:none;border:none;font-size:30px;padding:6px;min-height:48px;min-width:48px;line-height:1}
+  .likeCount{font-weight:800;font-size:15px}
+  .caption{margin:4px 2px 0;font-size:15px;line-height:1.45}
+  .caption b{margin-right:6px}
+
+  /* paisa / photo apps */
+  .bankCard{background:linear-gradient(135deg,#f5b301,#ff8a00);color:#1c1608;border-radius:22px;
+    padding:18px;margin-bottom:14px;box-shadow:0 5px 0 rgba(0,0,0,.3)}
+  .bankCard small{font-weight:800;letter-spacing:.08em}
+  .bankCard .amt{font-size:34px;font-weight:800;line-height:1.15}
+  .wideBtn{width:100%;margin-bottom:12px;font-size:18px}
+  #photoImg{width:100%;border-radius:18px;border:4px solid #fff;display:block;margin-bottom:14px}
+
+  @media (max-width:560px){
+    .pill{font-size:13px;padding:4px 9px}
+    .pill small{font-size:9px}
+    #mission{font-size:12.5px;padding:4px 7px}
+    #minimap{width:78px;height:58px}
+    #joyBase{width:116px;height:116px}
+    #paisaBtn{min-width:118px;font-size:17px}
+    #phoneBtn,#danceBtn{min-width:84px;font-size:15px;padding:9px 10px}
+    #speedo{width:96px;height:96px}
+    #speedNum{font-size:29px;margin-top:20px}
+    #needle{height:34px}
+    #raceBtn{width:80px;height:132px}
+    #brakeBtn{width:74px;height:94px}
+    .steerBtn{width:68px;height:68px}
+    #contextBtn{bottom:calc(140px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+    .carCard .thumb{width:84px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    #toast{transition:none}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" aria-label="Sheru Bhai game ki duniya"></canvas>
+
+  <div id="hud">
+    <div>
+      <div class="pill"><small>💰 PAISE</small><span id="moneyTxt">Rs. 10,00,000</span></div>
+      <div class="pill" style="margin-top:8px"><small>DOST</small><span id="fansTxt">❤️ 0</span></div>
+    </div>
+    <div id="mission"><small>MISSION</small><span id="missionTxt">Paisa udao!</span></div>
+    <div id="hudRight">
+      <button class="iconBtn" id="soundBtn" aria-label="Aawaz on ya off">🔊</button>
+      <canvas id="minimap" width="208" height="156" aria-hidden="true"></canvas>
+    </div>
+  </div>
+  <div id="toast" role="status"></div>
+  <div id="flash"></div>
+
+  <button id="contextBtn" class="bigBtn">🚗 Gaadi Mein Baitho</button>
+
+  <div class="ctlZone" id="leftZone">
+    <div id="joyBase" aria-label="Chalne wala button"><div id="joyKnob">🦁</div></div>
+    <div id="steerZone">
+      <button class="steerBtn" id="leftBtn" aria-label="Baayein modo">◀</button>
+      <button class="steerBtn" id="rightBtn" aria-label="Daayein modo">▶</button>
+    </div>
+  </div>
+
+  <div class="ctlZone" id="rightZone">
+    <div class="rowBtns">
+      <button class="bigBtn" id="phoneBtn">📱<br>Mobile</button>
+      <button class="bigBtn" id="danceBtn">🕺<br>Dance</button>
+    </div>
+    <div id="driveRow">
+      <button class="bigBtn" id="hornBtn">📣<br>Horn</button>
+      <button class="bigBtn" id="nitroBtn">🔥<br>Nitro</button>
+    </div>
+    <button class="bigBtn" id="paisaBtn">💸 PAISA<br>UDAO!</button>
+    <div id="pedals">
+      <button class="pedal" id="brakeBtn">🛑<br>BRAKE<br><small>peeche</small></button>
+      <button class="pedal" id="raceBtn">🏎️<br>RACE<br><small>accelerator</small></button>
+    </div>
+  </div>
+
+  <div id="speedo"><div id="needle"></div><div id="speedNum">0</div><small>KM/H</small></div>
+
+  <!-- Phone -->
+  <div id="phoneWrap" role="dialog" aria-label="Sheru Bhai ka mobile">
+    <div id="phone"><div id="screen">
+      <div id="statusBar"><span id="clockTxt">9:41</span><div id="notch"></div><span>📶 🔋</span></div>
+      <div id="phoneBody"></div>
+      <div id="phoneFoot"><button id="homeBar" aria-label="Mobile band karo"></button></div>
+    </div></div>
+  </div>
+
+  <!-- Start -->
+  <div id="start">
+    <div class="lion">🦁</div>
+    <h1>SHERU BHAI<br>GAME</h1>
+    <p>Paisa udao, dost banao, apni gaadiyan bulao aur sheher mein race karo!</p>
+    <div class="chips">
+      <span class="chip">💸 Paisa Udao</span>
+      <span class="chip">🚗 Boht Saari Gaadiyan</span>
+      <span class="chip">📸 Instagram</span>
+      <span class="chip">🧑‍🤝‍🧑 NPC Dost</span>
+      <span class="chip">🚁 Helicopter</span>
+    </div>
+    <button id="playBtn">▶ KHELO!</button>
+    <p class="help">Mobile par: gol button se chalo • PAISA UDAO dabao • 📱 Mobile kholo, Garage se gaadi bulao<br>
+    Computer par: WASD / Arrow keys • E = gaadi mein baitho • Space = paisa udao • P = mobile</p>
+  </div>
+</div>
+<script>
+"use strict";
+/* ================= SHERU BHAI GAME ================= */
+var canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+var mini=document.getElementById('minimap'),mctx=mini.getContext('2d');
+var W=0,H=0,DPR=1;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  canvas.width=W*DPR;canvas.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener('resize',resize);resize();
+
+var WORLD={w:2400,h:1800};
+var ROADS_X=[300,900,1500,2100],ROADS_Y=[300,900,1500],ROAD_W=190;
+function seeded(seed){return function(){seed=(seed*9301+49297)%233280;return seed/233280;};}
+var rnd=seeded(12345);
+function rand(a,b){return a+Math.random()*(b-a);}
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+function dist(a,b){var dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);}
+function fmtRs(n){return 'Rs. '+Math.round(n).toLocaleString('en-IN');}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+
+/* ---------- Cars catalogue ---------- */
+var CAR_TYPES=[
+ {id:'gold',   name:'Sunehri Sheru Car', desc:'Sheru Bhai ki khaas sunehri gaadi!', color:'#f5b301',color2:'#ffe259',type:'luxury', max:430,stars:5},
+ {id:'sports', name:'Laal Sports Car',   desc:'Boht tez! Race ke liye best.',       color:'#e02323',color2:'#ff7b54',type:'sports', max:470,stars:5},
+ {id:'race',   name:'Neeli Race Car',    desc:'Number 1 wali race car.',            color:'#1663c7',color2:'#7ec8ff',type:'race',   max:500,stars:5},
+ {id:'limo',   name:'Kaali Lambi Limo',  desc:'Rajaon wali lambi gaadi.',           color:'#23232b',color2:'#8a8a99',type:'limo',   max:380,stars:4},
+ {id:'jeep',   name:'Hari Jeep',         desc:'Pahaadon par bhi chale gi.',         color:'#2e8b3a',color2:'#9be15d',type:'jeep',   max:350,stars:3},
+ {id:'pink',   name:'Gulabi Car',        desc:'Chamkeeli gulabi gaadi.',            color:'#ff5fa2',color2:'#ffc2dd',type:'sports', max:400,stars:4},
+ {id:'taxi',   name:'Peeli Taxi',        desc:'Sheher ghumne ke liye.',             color:'#ffd21f',color2:'#fff3a0',type:'taxi',   max:340,stars:3},
+ {id:'police', name:'Police Car',        desc:'Neeli laal light wali!',             color:'#f4f6fb',color2:'#1663c7',type:'police', max:460,stars:5},
+ {id:'pickup', name:'Narangi Pickup',    desc:'Peeche saaman rakhne ki jagah.',     color:'#f07d00',color2:'#ffb03a',type:'pickup', max:330,stars:3},
+ {id:'bus',    name:'Sheru Bus',         desc:'Saare doston ko bithao!',            color:'#7d2fb5',color2:'#d9a7ff',type:'bus',    max:300,stars:2},
+ {id:'monster',name:'Monster Truck',     desc:'Bade bade pahiye! Sab se oonchi.',   color:'#0e9b8a',color2:'#7bf0dd',type:'monster',max:360,stars:4},
+ {id:'purple', name:'Jamni Chamkeeli Car',desc:'Raat ko chamakti hai.',             color:'#5b2ee5',color2:'#b79cff',type:'luxury', max:420,stars:4},
+ {id:'heli',   name:'Helicopter',        desc:'Upar udd kar sheher dekho!',         color:'#e02323',color2:'#ffd94d',type:'heli',   max:480,stars:5}
+];
+function carSize(t){
+  if(t==='bus')return{w:64,l:150};
+  if(t==='limo')return{w:54,l:146};
+  if(t==='monster')return{w:74,l:118};
+  if(t==='heli')return{w:66,l:128};
+  if(t==='pickup')return{w:56,l:112};
+  return{w:54,l:104};
+}
+
+/* ---------- World: buildings, park, trees ---------- */
+var buildings=[],trees=[];
+var B_COLORS=['#f7c8a0','#a8d8f0','#f9e29c','#c5e8b0','#f4b8c8','#d9c7f2','#ffd9b3','#b8e6e0'];
+var R_COLORS=['#c95d4a','#5d8ac9','#e08a3c','#7a5fc0','#3f9e6e','#c94a7a','#8a6d4a'];
+var LABELS=['HOTEL','MALL','SCHOOL','BANK','PIZZA','CINEMA','BAZAAR','HOSPITAL','CAFE','GYM','LIBRARY','SHOP'];
+(function buildWorld(){
+  var labelI=0;
+  var cols=[[30,205],[395,805],[995,1405],[1595,2005],[2195,2370]];
+  var rows=[[30,205],[395,805],[995,1405],[1595,1770]];
+  for(var ci=0;ci<cols.length;ci++)for(var ri=0;ri<rows.length;ri++){
+    var x0=cols[ci][0],x1=cols[ci][1],y0=rows[ri][0],y1=rows[ri][1];
+    if(ci===1&&ri===0){ /* Sheru Mahal block */
+      buildings.push({x:x0+8,y:y0+8,w:x1-x0-16,h:y1-y0-16,color:'#fff3c4',roof:'#f5b301',label:'👑 SHERU MAHAL',mahal:true});
+      continue;
+    }
+    if(ci===3&&ri===2){ continue; } /* park block */
+    var bw=x1-x0,bh=y1-y0;
+    var n=(bw>300&&bh>300)?2:1;
+    for(var i=0;i<n;i++){
+      var w=bw*(n===2?0.44:0.78),h=bh*0.74;
+      var bx=x0+(n===2?(i===0?bw*0.04:bw*0.52):bw*0.11);
+      var by=y0+bh*0.13;
+      buildings.push({x:bx,y:by,w:w,h:h,
+        color:B_COLORS[Math.floor(rnd()*B_COLORS.length)],
+        roof:R_COLORS[Math.floor(rnd()*R_COLORS.length)],
+        label:LABELS[labelI++%LABELS.length]});
+    }
+  }
+  for(var t=0;t<90;t++){
+    var tx=rnd()*WORLD.w,ty=rnd()*WORLD.h;
+    if(onRoad(tx,ty,30))continue;
+    var inB=false;
+    for(var b=0;b<buildings.length;b++){var bb=buildings[b];
+      if(tx>bb.x-24&&tx<bb.x+bb.w+24&&ty>bb.y-24&&ty<bb.y+bb.h+24){inB=true;break;}}
+    if(!inB)trees.push({x:tx,y:ty,r:20+rnd()*16});
+  }
+})();
+var PARK={x:1595,y:995,w:410,h:410};
+function onRoad(x,y,pad){
+  pad=pad||0;
+  for(var i=0;i<ROADS_X.length;i++)if(Math.abs(x-ROADS_X[i])<ROAD_W/2+pad)return true;
+  for(var j=0;j<ROADS_Y.length;j++)if(Math.abs(y-ROADS_Y[j])<ROAD_W/2+pad)return true;
+  return false;
+}
+function hitsBuilding(x,y,r){
+  for(var i=0;i<buildings.length;i++){var b=buildings[i];
+    var cx=clamp(x,b.x,b.x+b.w),cy=clamp(y,b.y,b.y+b.h);
+    var dx=x-cx,dy=y-cy;
+    if(dx*dx+dy*dy<r*r)return b;
+  }
+  return null;
+}
+function freeSpotNear(x,y,r){
+  if(!hitsBuilding(x,y,r))return{x:x,y:y};
+  for(var d=40;d<520;d+=40)for(var a=0;a<Math.PI*2;a+=Math.PI/8){
+    var nx=x+Math.cos(a)*d,ny=y+Math.sin(a)*d;
+    if(nx>60&&ny>60&&nx<WORLD.w-60&&ny<WORLD.h-60&&!hitsBuilding(nx,ny,r))return{x:nx,y:ny};
+  }
+  return{x:900,y:900};
+}
+
+/* ---------- Game state ---------- */
+var state={
+  started:false,phoneOpen:false,money:1000000,fans:0,
+  throws:0,spawned:false,topSpeed:0,likedPost:false,missionIdx:0,superstar:false
+};
+var player={x:900,y:1120,angle:-Math.PI/2,face:1,walk:0,moving:false,dance:0,speed:235,r:20};
+var cam={x:player.x,y:player.y};
+var cars=[],npcs=[],bills=[],particles=[],floaters=[],coins=[];
+var driving=null,nearCar=null;
+
+function makeCar(def,x,y,angle){
+  var s=carSize(def.type);
+  var c={def:def,x:x,y:y,angle:angle||0,speed:0,w:s.w,l:s.l,r:Math.max(s.w,s.l)*0.42,rotor:0};
+  cars.push(c);return c;
+}
+makeCar(CAR_TYPES[0],1010,1120,0);          /* gold car near start */
+makeCar(CAR_TYPES[1],790,1120,Math.PI);     /* red sports */
+makeCar(CAR_TYPES[4],900,1300,Math.PI/2);   /* jeep */
+
+var NPC_NAMES=['Ali','Sara','Ahmed','Fatima','Bilal','Ayesha','Hassan','Zainab','Usman','Maryam','Omar','Hira','Kamran','Noor'];
+var SKIN=['#f2c79b','#e0ac7e','#c98a5a','#f7d7b5'];
+var SHIRTS=['#e02323','#1663c7','#2e8b3a','#ff8a00','#7d2fb5','#ff5fa2','#0e9b8a','#ffd21f'];
+var HAIR=['#1c1608','#3a2410','#5a3b16','#111','#6e4a1f'];
+var NPC_LINES=['Sheru Bhai aa gaye! 👑','Wah Sheru Bhai!','Kya gaadi hai! 🚗','Sheru Bhai zindabad!','Photo le loon? 📸','Assalam-o-Alaikum Bhai!'];
+for(var ni=0;ni<NPC_NAMES.length;ni++){
+  var nx=pick(ROADS_X)+rand(-60,60),ny=rand(140,WORLD.h-140);
+  if(Math.random()<0.5){nx=rand(140,WORLD.w-140);ny=pick(ROADS_Y)+rand(-60,60);}
+  npcs.push({name:NPC_NAMES[ni],x:nx,y:ny,tx:nx,ty:ny,wait:rand(0,2),walk:rand(0,6),
+    skin:pick(SKIN),shirt:pick(SHIRTS),hair:pick(HAIR),girl:ni%2===1,
+    bubble:'',bubbleT:0,heartT:0,speed:rand(55,85),face:1});
+}
+function scatterCoins(){
+  coins=[];
+  for(var i=0;i<42;i++){
+    var x,y;
+    if(Math.random()<0.5){x=pick(ROADS_X)+rand(-70,70);y=rand(80,WORLD.h-80);}
+    else{x=rand(80,WORLD.w-80);y=pick(ROADS_Y)+rand(-70,70);}
+    coins.push({x:x,y:y,t:rand(0,6),taken:false});
+  }
+}
+scatterCoins();
+
+/* ---------- Sound (WebAudio, starts on KHELO) ---------- */
+var AC=null,soundOn=true,engineOsc=null,engineGain=null;
+function initAudio(){
+  if(AC)return;
+  try{
+    AC=new (window.AudioContext||window.webkitAudioContext)();
+    engineOsc=AC.createOscillator();engineOsc.type='sawtooth';engineOsc.frequency.value=55;
+    var filt=AC.createBiquadFilter();filt.type='lowpass';filt.frequency.value=420;
+    engineGain=AC.createGain();engineGain.gain.value=0;
+    engineOsc.connect(filt);filt.connect(engineGain);engineGain.connect(AC.destination);
+    engineOsc.start();
+  }catch(e){AC=null;}
+}
+function tone(freq,dur,type,vol,when){
+  if(!AC||!soundOn)return;
+  var t=AC.currentTime+(when||0);
+  var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type||'sine';o.frequency.value=freq;
+  g.gain.setValueAtTime(vol||0.12,t);
+  g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02);
+}
+function sfx(name){
+  if(!AC||!soundOn)return;
+  if(AC.state==='suspended')AC.resume();
+  if(name==='money'){[880,1174,1568,2093].forEach(function(f,i){tone(f,0.16,'triangle',0.13,i*0.07);});}
+  else if(name==='horn'){tone(392,0.35,'square',0.07);tone(494,0.35,'square',0.07);}
+  else if(name==='pop'){tone(520,0.12,'sine',0.16);tone(780,0.16,'sine',0.14,0.08);}
+  else if(name==='like'){tone(1046,0.12,'sine',0.12);tone(1568,0.2,'sine',0.12,0.09);}
+  else if(name==='coin'){tone(1318,0.1,'square',0.06);tone(1760,0.22,'square',0.06,0.08);}
+  else if(name==='win'){[523,659,784,1046,1318].forEach(function(f,i){tone(f,0.28,'triangle',0.14,i*0.12);});}
+  else if(name==='dance'){[392,523,659,523,784,659].forEach(function(f,i){tone(f,0.18,'triangle',0.11,i*0.13);});}
+}
+document.getElementById('soundBtn').addEventListener('click',function(){
+  soundOn=!soundOn;this.textContent=soundOn?'🔊':'🔇';
+  if(soundOn){initAudio();sfx('pop');}
+});
+
+/* ---------- HUD / toast / missions ---------- */
+var moneyTxt=document.getElementById('moneyTxt'),fansTxt=document.getElementById('fansTxt'),
+    missionTxt=document.getElementById('missionTxt'),toastEl=document.getElementById('toast');
+var toastTimer=null;
+function toast(msg,ms){
+  toastEl.textContent=msg;toastEl.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){toastEl.classList.remove('show');},ms||2600);
+}
+function updateHUD(){
+  moneyTxt.textContent=fmtRs(state.money);
+  fansTxt.textContent='❤️ '+state.fans;
+}
+var MISSIONS=[
+ {txt:'💸 PAISA UDAO 3 baar!',        done:function(){return state.throws>=3;}},
+ {txt:'📱 Mobile kholo, Garage se gaadi bulao!', done:function(){return state.spawned;}},
+ {txt:'🏎️ Gaadi 100 km/h tak chalao!', done:function(){return state.topSpeed>=100;}},
+ {txt:'❤️ Paisa uda kar 20 dost banao!', done:function(){return state.fans>=20;}},
+ {txt:'📸 Instagram par ek photo LIKE karo!', done:function(){return state.likedPost;}}
+];
+function checkMissions(){
+  if(state.superstar)return;
+  var m=MISSIONS[state.missionIdx];
+  if(m&&m.done()){
+    state.missionIdx++;
+    state.money+=50000;updateHUD();sfx('win');
+    burst(player.x,player.y-40,'⭐',26);burst(player.x,player.y-40,'🎉',18);
+    if(state.missionIdx>=MISSIONS.length){
+      state.superstar=true;
+      missionTxt.textContent='👑 Tum SHERU BHAI SUPERSTAR ho! Mazay karo!';
+      toast('👑 MUBARAK! Tum SHERU BHAI SUPERSTAR ban gaye! +Rs. 50,000',4200);
+    }else{
+      missionTxt.textContent=MISSIONS[state.missionIdx].txt;
+      toast('✅ Mission pura! +Rs. 50,000 inaam!',3200);
+    }
+  }
+}
+function burst(x,y,emoji,n){
+  for(var i=0;i<n;i++)particles.push({x:x,y:y,vx:rand(-190,190),vy:rand(-260,-40),
+    g:520,t:0,life:rand(0.9,1.7),emoji:emoji,size:rand(18,32),rot:rand(-2,2)});
+}
+function floater(x,y,text,color){
+  floaters.push({x:x,y:y,text:text,color:color||'#ffd94d',t:0});
+}
+updateHUD();missionTxt.textContent=MISSIONS[0].txt;
+</script>
+<script>
+"use strict";
+/* ---------- Input ---------- */
+var keys={},joy={active:false,dx:0,dy:0,id:null};
+var hold={race:false,brake:false,left:false,right:false,nitro:false};
+window.addEventListener('keydown',function(e){
+  var k=e.key.toLowerCase();keys[k]=true;
+  if(['arrowup','arrowdown','arrowleft','arrowright',' '].indexOf(k)>=0)e.preventDefault();
+  if(!state.started)return;
+  if(k===' '&&!e.repeat)throwMoney();
+  if(k==='e'&&!e.repeat)toggleCar();
+  if(k==='p'&&!e.repeat)state.phoneOpen?closePhone():openPhone('home');
+  if(k==='h'&&!e.repeat&&driving){sfx('horn');honkReact();}
+});
+window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false;});
+
+var joyBase=document.getElementById('joyBase'),joyKnob=document.getElementById('joyKnob');
+function joyMove(e){
+  var r=joyBase.getBoundingClientRect();
+  var dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);
+  var d=Math.sqrt(dx*dx+dy*dy),max=r.width/2-8;
+  if(d>max){dx=dx/d*max;dy=dy/d*max;}
+  joy.dx=dx/max;joy.dy=dy/max;
+  joyKnob.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))';
+}
+joyBase.addEventListener('pointerdown',function(e){
+  e.preventDefault();joy.active=true;joy.id=e.pointerId;
+  joyBase.setPointerCapture(e.pointerId);joyMove(e);
+});
+joyBase.addEventListener('pointermove',function(e){if(joy.active&&e.pointerId===joy.id)joyMove(e);});
+function joyEnd(e){
+  if(e.pointerId!==joy.id)return;
+  joy.active=false;joy.dx=0;joy.dy=0;
+  joyKnob.style.transform='translate(-50%,-50%)';
+}
+joyBase.addEventListener('pointerup',joyEnd);
+joyBase.addEventListener('pointercancel',joyEnd);
+
+function bindHold(id,prop,onDown){
+  var el=document.getElementById(id);
+  function dn(e){e.preventDefault();hold[prop]=true;el.classList.add('held');if(onDown)onDown();}
+  function up(e){hold[prop]=false;el.classList.remove('held');}
+  el.addEventListener('pointerdown',dn);
+  el.addEventListener('pointerup',up);
+  el.addEventListener('pointercancel',up);
+  el.addEventListener('pointerleave',up);
+  el.addEventListener('contextmenu',function(e){e.preventDefault();});
+}
+bindHold('raceBtn','race');bindHold('brakeBtn','brake');
+bindHold('leftBtn','left');bindHold('rightBtn','right');
+bindHold('nitroBtn','nitro');
+document.getElementById('hornBtn').addEventListener('click',function(){sfx('horn');honkReact();});
+document.getElementById('paisaBtn').addEventListener('click',function(){throwMoney();});
+document.getElementById('danceBtn').addEventListener('click',function(){dance();});
+document.getElementById('phoneBtn').addEventListener('click',function(){openPhone('home');});
+document.getElementById('contextBtn').addEventListener('click',function(){toggleCar();});
+
+function honkReact(){
+  npcs.forEach(function(n){
+    if(dist(n,driving||player)<320&&Math.random()<0.7){
+      n.bubble=pick(['Sheru Bhai! 👑','Wah! Kya horn hai! 📣','Salaam Bhai!']);n.bubbleT=2.2;
+    }
+  });
+}
+function dance(){
+  if(driving)return;
+  player.dance=3.2;sfx('dance');
+  burst(player.x,player.y-50,'🎵',10);
+  npcs.forEach(function(n){
+    if(dist(n,player)<340){n.bubble=pick(['Wah wah! 🕺','Sheru Bhai dance! 🎵','👏👏👏']);n.bubbleT=2.6;n.heartT=1.6;}
+  });
+  toast('🕺 Sheru Bhai ka dance! Dost khush ho gaye!');
+}
+
+/* ---------- Paisa udao ---------- */
+function throwMoney(){
+  if(!state.started||state.phoneOpen)return;
+  if(state.money<5000){
+    toast('💸 Paise khatam! Mobile mein Paisa app se bank se aur le lo!',3600);
+    sfx('pop');return;
+  }
+  state.money-=5000;state.throws++;updateHUD();sfx('money');
+  var src=driving||player;
+  for(var i=0;i<16;i++){
+    var a=rand(0,Math.PI*2),sp=rand(60,300);
+    bills.push({x:src.x,y:src.y-30,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp*0.6-190,
+      h:rand(30,70),hv:rand(120,260),rot:rand(0,6.28),vr:rand(-6,6),
+      t:0,landed:false,claimed:null});
+  }
+  burst(src.x,src.y-60,'💸',6);
+  var near=0;
+  npcs.forEach(function(n){if(dist(n,src)<460)near++;});
+  if(near===0)toast('💸 Paisa hawa mein! Dost paas aayein ge to uthayein ge!');
+  else toast('💸 SHERU BHAI NE PAISA UDAYA!');
+  checkMissions();
+}
+
+/* ---------- Cars: enter / exit / spawn ---------- */
+var contextBtn=document.getElementById('contextBtn');
+function toggleCar(){
+  if(state.phoneOpen)return;
+  if(driving){
+    var c=driving;driving=null;
+    document.body.classList.remove('driving');
+    var side=c.angle+Math.PI/2;
+    var spot=freeSpotNear(c.x+Math.cos(side)*70,c.y+Math.sin(side)*70,22);
+    player.x=spot.x;player.y=spot.y;c.speed=0;
+    toast('🚶 Gaadi se utar gaye.');
+    sfx('pop');
+  }else if(nearCar){
+    driving=nearCar;driving.speed=0;
+    document.body.classList.add('driving');
+    sfx('horn');
+    toast('🏎️ '+driving.def.name+' chala rahe ho! RACE dabao!');
+  }
+}
+function spawnCar(def){
+  var src=driving||player;
+  var fx=src.x+Math.cos(player.angle)*108,fy=src.y+Math.sin(player.angle)*108;
+  if(driving){fx=driving.x+Math.cos(driving.angle)*230;fy=driving.y+Math.sin(driving.angle)*230;}
+  var spot=freeSpotNear(clamp(fx,90,WORLD.w-90),clamp(fy,90,WORLD.h-90),70);
+  var angle=driving?driving.angle:player.angle;
+  var c=makeCar(def,spot.x,spot.y,angle);
+  state.spawned=true;
+  burst(spot.x,spot.y,'✨',22);burst(spot.x,spot.y,'⭐',10);
+  sfx('pop');setTimeout(function(){sfx('horn');},220);
+  toast(def.type==='heli'
+    ?'🚁 Helicopter aa gaya! Paas ja kar BAITHO dabao!'
+    :'🚗 '+def.name+' tumhare saamne aa gayi! Paas ja kar BAITHO dabao!',3600);
+  checkMissions();
+  return c;
+}
+
+/* ================= PHONE ================= */
+var phoneWrap=document.getElementById('phoneWrap'),phoneBody=document.getElementById('phoneBody'),
+    screenEl=document.getElementById('screen'),clockTxt=document.getElementById('clockTxt');
+var phoneView='home',photoData=null;
+function tickClock(){
+  var d=new Date(),h=d.getHours()%12;if(h===0)h=12;
+  clockTxt.textContent=h+':'+String(d.getMinutes()).padStart(2,'0');
+}
+setInterval(tickClock,10000);tickClock();
+
+function openPhone(view){
+  if(!state.started)return;
+  state.phoneOpen=true;phoneWrap.classList.add('open');
+  showPhone(view||'home');sfx('pop');
+}
+function closePhone(){
+  state.phoneOpen=false;phoneWrap.classList.remove('open');
+}
+phoneWrap.addEventListener('pointerdown',function(e){if(e.target===phoneWrap)closePhone();});
+document.getElementById('homeBar').addEventListener('click',closePhone);
+
+function appBtn(icon,label,bg,view){
+  return '<button class="app" data-view="'+view+'"><span class="appIcon" style="background:'+bg+'">'+icon+'</span>'+label+'</button>';
+}
+function carSVG(def){
+  if(def.type==='heli')return '<span style="font-size:52px">🚁</span>';
+  var long=(def.type==='bus'||def.type==='limo');
+  var bw=long?92:84;
+  return '<svg width="96" height="54" viewBox="0 0 96 54" aria-hidden="true">'
+    +'<rect x="'+(48-bw/2)+'" y="24" width="'+bw+'" height="16" rx="7" fill="'+def.color+'"/>'
+    +'<path d="M28 25 L38 11 Q40 8 45 8 L58 8 Q63 8 66 13 L72 25 Z" fill="'+def.color2+'"/>'
+    +'<rect x="41" y="12" width="9" height="11" rx="2" fill="#bfe6ff"/>'
+    +'<rect x="53" y="12" width="9" height="11" rx="2" fill="#bfe6ff"/>'
+    +(def.type==='taxi'?'<rect x="44" y="2" width="12" height="7" rx="2" fill="#1c1608"/><text x="50" y="8" font-size="6" fill="#ffd21f" text-anchor="middle" font-weight="bold">TAXI</text>':'')
+    +(def.type==='police'?'<rect x="42" y="2" width="8" height="7" rx="2" fill="#e02323"/><rect x="51" y="2" width="8" height="7" rx="2" fill="#1663c7"/>':'')
+    +(def.type==='race'?'<text x="50" y="38" font-size="13" font-weight="bold" fill="#fff" text-anchor="middle">1</text>':'')
+    +'<circle cx="28" cy="41" r="'+(def.type==='monster'?10:8)+'" fill="#1c1608"/><circle cx="28" cy="41" r="3.5" fill="#cfd6e4"/>'
+    +'<circle cx="68" cy="41" r="'+(def.type==='monster'?10:8)+'" fill="#1c1608"/><circle cx="68" cy="41" r="3.5" fill="#cfd6e4"/>'
+    +'</svg>';
+}
+
+/* Instagram data */
+var instaPosts=[
+ {user:'sheru.bhai',sub:'Sheru Mahal',emoji:'🦁👑💸',cap2:'PAISA UDAO!',bg:'linear-gradient(135deg,#f5b301,#ff7b54)',
+  caption:'Aaj phir paisa udaya! Dost khush, Sheru Bhai khush! 💸👑 #SheruBhai',likes:128450,liked:false},
+ {user:'rauf.ahmed',sub:'Matli',emoji:'🚗🏎️',cap2:'MERI GAADIYAN',bg:'linear-gradient(135deg,#1663c7,#7ec8ff)',
+  caption:'Meri saari gaadiyan garage mein khari hain. Kaunsi chalaoon? 🚗',likes:3421,liked:false},
+ {user:'sheru.bhai',sub:'Sheru Mahal ki chhat',emoji:'🚁🌇',cap2:'HELICOPTER RIDE',bg:'linear-gradient(135deg,#7d2fb5,#ff5fa2)',
+  caption:'Helicopter se poora sheher dekha! Upar se sab chhota lagta hai 😎🚁',likes:98760,liked:false},
+ {user:'dost.official',sub:'Sheher ka park',emoji:'🧑‍🤝‍🧑❤️',cap2:'SHERU BHAI KE DOST',bg:'linear-gradient(135deg,#159947,#9be15d)',
+  caption:'Sheru Bhai ne paisa udaya, hum sab ne uthaya. Shukriya Bhai! ❤️',likes:5678,liked:false}
+];
+var followingSheru=false;
+
+function showPhone(view){
+  phoneView=view;
+  screenEl.classList.toggle('insta',view==='instagram');
+  phoneBody.scrollTop=0;
+  if(view==='home'){
+    phoneBody.innerHTML=
+      '<div class="phoneTitle">Assalam-o-Alaikum,<br>Sheru Bhai! 👑</div>'
+      +'<p class="phoneSub">'+fmtRs(state.money)+' &nbsp;•&nbsp; ❤️ '+state.fans+' dost</p>'
+      +'<div id="apps">'
+      +appBtn('📸','Instagram','linear-gradient(135deg,#feda75,#fa7e1e,#d62976,#962fbf,#4f5bd5)','instagram')
+      +appBtn('🚗','Gaadiyan<br>(Garage)','linear-gradient(135deg,#3d9bff,#1663c7)','garage')
+      +appBtn('💸','Paisa','linear-gradient(135deg,#37c978,#0e8a3e)','paisa')
+      +appBtn('🤳','Photo<br>(Selfie)','linear-gradient(135deg,#ffb03a,#f07d00)','camera')
+      +'</div>'
+      +'<p class="phoneSub" style="margin-top:22px">🚗 Garage mein gaadi par click karo,<br>gaadi tumhare saamne aa jayegi!</p>';
+  }
+  else if(view==='garage'){
+    var html='<div class="phoneTop"><button class="backBtn" data-view="home">◀ Wapis</button><h2>🚗 Meri Gaadiyan</h2></div>'
+      +'<p class="phoneSub">Jis gaadi par <b>BULAO</b> dabao ge, wo tumhare saamne aa jayegi!</p>';
+    CAR_TYPES.forEach(function(def,i){
+      var stars='';for(var s=0;s<5;s++)stars+=s<def.stars?'★':'☆';
+      html+='<div class="carCard"><div class="thumb" style="background:linear-gradient(135deg,'+def.color2+',#ffffff)">'+carSVG(def)+'</div>'
+        +'<div><h3>'+def.name+'</h3><p>'+def.desc+'</p><span class="stars">'+stars+'</span></div>'
+        +'<button class="callBtn" data-car="'+i+'">BULAO<br>▶</button></div>';
+    });
+    phoneBody.innerHTML=html;
+  }
+  else if(view==='instagram'){
+    var html='<div class="phoneTop"><button class="backBtn" data-view="home">◀ Wapis</button><h2>📸 Instagram</h2></div>'
+      +'<div class="stories">'
+      +[['🦁','sheru.bhai'],['😎','rauf.ahmed'],['🚗','gaadiyan'],['💸','paisa'],['🚁','heli'],['❤️','dost']].map(function(s){
+          return '<div class="story"><div class="ring">'+s[0]+'</div>'+s[1]+'</div>';}).join('')
+      +'</div>';
+    instaPosts.forEach(function(p,i){
+      var img=p.img
+        ?'<div class="postImg" style="padding:0;min-height:0"><img src="'+p.img+'" alt="Sheru Bhai ki photo"></div>'
+        :'<div class="postImg" style="background:'+p.bg+'"><div>'+p.emoji+'<div class="cap2">'+p.cap2+'</div></div></div>';
+      var follow=(p.user==='sheru.bhai')
+        ?'<button class="followBtn'+(followingSheru?' following':'')+'" id="followBtn">'+(followingSheru?'Following ✓':'Follow')+'</button>':'';
+      html+='<article class="post"><div class="postHead"><div class="avatar">'+(p.user==='sheru.bhai'?'🦁':'😎')+'</div>'
+        +'<div><b>'+p.user+'</b><small>'+p.sub+'</small></div>'+follow+'</div>'
+        +img
+        +'<div class="likeRow"><button class="likeBtn" data-like="'+i+'" aria-label="Like karo">'+(p.liked?'❤️':'🤍')+'</button>'
+        +'<span class="likeCount">'+p.likes.toLocaleString('en-IN')+' likes</span></div>'
+        +'<p class="caption"><b>'+p.user+'</b>'+p.caption+'</p></article>';
+    });
+    phoneBody.innerHTML=html;
+  }
+  else if(view==='paisa'){
+    phoneBody.innerHTML='<div class="phoneTop"><button class="backBtn" data-view="home">◀ Wapis</button><h2>💸 Paisa</h2></div>'
+      +'<div class="bankCard"><small>SHERU BHAI BANK</small><div class="amt">'+fmtRs(state.money)+'</div>'
+      +'<div>❤️ '+state.fans+' dost &nbsp;•&nbsp; 💸 '+state.throws+' baar paisa udaya</div></div>'
+      +'<button class="bigBtn wideBtn" id="paisaThrow" style="background:linear-gradient(180deg,#37c978,#159947)">💸 Abhi Paisa Udao!</button>'
+      +'<button class="bigBtn wideBtn" id="bankBtn" style="background:linear-gradient(180deg,#ffb03a,#f07d00)">🏦 Bank se Rs. 5,00,000 aur lo</button>'
+      +'<p class="phoneSub">Paisa udane se dost bante hain. Jitne zyada dost, utna bada Sheru Bhai! 👑</p>';
+    document.getElementById('paisaThrow').addEventListener('click',function(){closePhone();throwMoney();});
+    document.getElementById('bankBtn').addEventListener('click',function(){
+      state.money+=500000;updateHUD();sfx('money');showPhone('paisa');
+      toast('🏦 Bank se Rs. 5,00,000 mil gaye!');
+    });
+  }
+  else if(view==='camera'){
+    phoneBody.innerHTML='<div class="phoneTop"><button class="backBtn" data-view="home">◀ Wapis</button><h2>🤳 Photo</h2></div>'
+      +(photoData?'<img id="photoImg" src="'+photoData+'" alt="Tumhari game wali photo">'
+        +'<button class="bigBtn wideBtn" id="postPhoto" style="background:linear-gradient(135deg,#fa7e1e,#d62976)">📸 Instagram par lagao!</button>'
+        +'<button class="bigBtn wideBtn" id="retake" style="background:linear-gradient(180deg,#4a4a55,#23232b)">🤳 Phir photo lo</button>'
+        :'<p class="phoneSub">Game ki photo lo aur Instagram par lagao!</p>'
+        +'<button class="bigBtn wideBtn" id="retake" style="background:linear-gradient(180deg,#ffb03a,#f07d00)">🤳 Photo lo!</button>');
+    var rt=document.getElementById('retake');
+    if(rt)rt.addEventListener('click',takePhoto);
+    var pp=document.getElementById('postPhoto');
+    if(pp)pp.addEventListener('click',function(){
+      instaPosts.unshift({user:'sheru.bhai',sub:'Meri game wali photo',img:photoData,
+        caption:'Ye meri asal game wali photo hai! Kaisi lagi? 😎👑 #SheruBhai',likes:0,liked:false});
+      sfx('win');showPhone('instagram');
+      toast('📸 Photo Instagram par lag gayi!');
+    });
+  }
+  /* wire buttons */
+  phoneBody.querySelectorAll('[data-view]').forEach(function(b){
+    b.addEventListener('click',function(){showPhone(b.getAttribute('data-view'));sfx('pop');});
+  });
+  phoneBody.querySelectorAll('[data-car]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var def=CAR_TYPES[parseInt(b.getAttribute('data-car'),10)];
+      closePhone();spawnCar(def);
+    });
+  });
+  phoneBody.querySelectorAll('[data-like]').forEach(function(b){
+    b.addEventListener('click',function(){
+      var p=instaPosts[parseInt(b.getAttribute('data-like'),10)];
+      p.liked=!p.liked;p.likes+=p.liked?1:-1;
+      if(p.liked){state.likedPost=true;sfx('like');}
+      showPhone('instagram');checkMissions();
+      if(p.liked)toast('❤️ Photo like kar di!');
+    });
+  });
+  var fb=document.getElementById('followBtn');
+  if(fb)fb.addEventListener('click',function(){
+    followingSheru=!followingSheru;sfx('like');showPhone('instagram');
+    toast(followingSheru?'👑 Sheru Bhai ko Follow kar liya!':'Follow khatam kar diya.');
+  });
+}
+function takePhoto(){
+  closePhone();
+  setTimeout(function(){
+    var flash=document.getElementById('flash');
+    flash.style.transition='none';flash.style.opacity='1';
+    try{photoData=canvas.toDataURL('image/png');}catch(e){photoData=null;}
+    sfx('pop');
+    requestAnimationFrame(function(){
+      flash.style.transition='opacity .45s';flash.style.opacity='0';
+    });
+    setTimeout(function(){openPhone('camera');toast('🤳 Photo tayyar hai!');},420);
+  },350);
+}
+</script>
+<script>
+"use strict";
+/* ================= UPDATE ================= */
+var lastT=performance.now(),speedShown=-1;
+var speedNum=document.getElementById('speedNum'),needle=document.getElementById('needle');
+
+function moveEntity(e,dx,dy,r){
+  var nx=clamp(e.x+dx,36,WORLD.w-36),ny=clamp(e.y+dy,36,WORLD.h-36);
+  if(!hitsBuilding(nx,e.y,r))e.x=nx;
+  if(!hitsBuilding(e.x,ny,r))e.y=ny;
+}
+function update(dt,now){
+  /* --- player on foot --- */
+  if(!driving){
+    var mx=joy.dx,my=joy.dy;
+    if(keys['a']||keys['arrowleft'])mx-=1;
+    if(keys['d']||keys['arrowright'])mx+=1;
+    if(keys['w']||keys['arrowup'])my-=1;
+    if(keys['s']||keys['arrowdown'])my+=1;
+    var len=Math.sqrt(mx*mx+my*my);
+    player.moving=len>0.18;
+    if(player.moving){
+      mx/=Math.max(len,1);my/=Math.max(len,1);
+      player.angle=Math.atan2(my,mx);
+      if(Math.abs(mx)>0.1)player.face=mx>0?1:-1;
+      player.walk+=dt*11;
+      moveEntity(player,mx*player.speed*dt,my*player.speed*dt,18);
+    }
+    if(player.dance>0)player.dance-=dt;
+    nearCar=null;var best=142;
+    cars.forEach(function(c){var d=dist(player,c);if(d<best){best=d;nearCar=c;}});
+    if(nearCar){
+      contextBtn.style.display='block';
+      contextBtn.textContent=(nearCar.def.type==='heli'?'🚁 Helicopter':'🚗 '+nearCar.def.name)+' Mein Baitho';
+    }else contextBtn.style.display='none';
+  }else{
+    /* --- driving --- */
+    var c=driving,def=c.def;
+    var race=hold.race||keys['w']||keys['arrowup'];
+    var brake=hold.brake||keys['s']||keys['arrowdown'];
+    var steer=(hold.right||keys['d']||keys['arrowright']?1:0)-(hold.left||keys['a']||keys['arrowleft']?1:0);
+    var nitro=(hold.nitro||keys['shift'])&&race&&c.speed>60;
+    var maxF=def.max*(nitro?1.45:1);
+    if(race)c.speed+= (def.type==='heli'?330:275)*dt;
+    else if(brake)c.speed-= (c.speed>10?460:210)*dt;
+    else{ /* friction */
+      var f=110*dt;
+      c.speed=c.speed>0?Math.max(0,c.speed-f):Math.min(0,c.speed+f);
+    }
+    c.speed=clamp(c.speed,-150,maxF);
+    if(Math.abs(c.speed)>4){
+      c.angle+=steer*2.25*dt*clamp(c.speed/185,-1,1);
+    }
+    player.angle=c.angle;
+    if(Math.cos(c.angle)>0.1)player.face=1;else if(Math.cos(c.angle)<-0.1)player.face=-1;
+    var ox=c.x,oy=c.y;
+    c.x+=Math.cos(c.angle)*c.speed*dt;
+    c.y+=Math.sin(c.angle)*c.speed*dt;
+    c.x=clamp(c.x,50,WORLD.w-50);c.y=clamp(c.y,50,WORLD.h-50);
+    if(def.type!=='heli'&&hitsBuilding(c.x,c.y,c.r*0.72)){
+      c.x=ox;c.y=oy;
+      if(Math.abs(c.speed)>130){burst(c.x,c.y,'💥',6);tone(90,0.25,'square',0.12);toast('💥 Oho! Deewar se takra gaye!');}
+      c.speed*=-0.22;
+    }
+    player.x=c.x;player.y=c.y;
+    c.rotor+=dt*(def.type==='heli'?28:0);
+    var kmh=Math.round(Math.abs(c.speed)*0.34);
+    if(kmh>state.topSpeed){state.topSpeed=kmh;if(kmh>=100)checkMissions();}
+    if(kmh!==speedShown){
+      speedShown=kmh;speedNum.textContent=kmh;
+      needle.style.transform='translateX(-50%) rotate('+(-110+clamp(kmh/240,0,1)*220)+'deg)';
+    }
+    contextBtn.style.display='block';
+    contextBtn.textContent='🚶 Gaadi Se Utro';
+    /* exhaust / nitro flames */
+    if(race&&Math.random()<0.75){
+      var bx=c.x-Math.cos(c.angle)*c.l*0.52,by=c.y-Math.sin(c.angle)*c.l*0.52;
+      particles.push({x:bx,y:by,vx:-Math.cos(c.angle)*rand(40,110)+rand(-25,25),
+        vy:-Math.sin(c.angle)*rand(40,110)+rand(-25,25),g:nitro?-160:-40,t:0,
+        life:rand(0.3,0.7),emoji:nitro?'🔥':'💨',size:nitro?rand(20,32):rand(13,22),rot:0});
+    }
+    /* NPCs dodge */
+    npcs.forEach(function(n){
+      var d=dist(n,c);
+      if(d<105&&Math.abs(c.speed)>110){
+        var side=(n.x-c.x)*Math.sin(c.angle)-(n.y-c.y)*Math.cos(c.angle)>0?1:-1;
+        n.x+=Math.sin(c.angle)*side*260*dt;
+        n.y+=-Math.cos(c.angle)*side*260*dt;
+        if(n.bubbleT<=0){n.bubble='Arre Bhai! 😲';n.bubbleT=1.4;}
+      }
+    });
+    /* engine sound */
+    if(engineGain&&soundOn){
+      engineGain.gain.value=0.012+Math.abs(c.speed)/def.max*0.02;
+      engineOsc.frequency.value=52+Math.abs(c.speed)*0.34+(nitro?36:0);
+    }
+  }
+  if(!driving&&engineGain)engineGain.gain.value=0;
+
+  /* --- bills --- */
+  for(var i=bills.length-1;i>=0;i--){
+    var b=bills[i];b.t+=dt;
+    if(!b.landed){
+      b.hv-=640*dt;b.h+=b.hv*dt;
+      b.x+=b.vx*dt;b.y+=b.vy*dt;b.rot+=b.vr*dt;
+      b.vx*=0.985;b.vy*=0.985;
+      if(b.h<=0){b.h=0;b.landed=true;}
+    }
+    if(b.landed&&b.t>14)bills.splice(i,1);
+  }
+
+  /* --- NPCs --- */
+  npcs.forEach(function(n){
+    if(n.bubbleT>0)n.bubbleT-=dt;
+    if(n.heartT>0)n.heartT-=dt;
+    var target=null,bd=470;
+    bills.forEach(function(b){
+      if(!b.landed)return;
+      var d=dist(n,b);if(d<bd){bd=d;target=b;}
+    });
+    var tx,ty,sp=n.speed;
+    if(target){tx=target.x;ty=target.y;sp=185;}
+    else{
+      if(n.wait>0){n.wait-=dt;return;}
+      if(dist(n,{x:n.tx,y:n.ty})<24){
+        n.wait=rand(1,4);
+        if(Math.random()<0.55){n.tx=pick(ROADS_X)+rand(-65,65);n.ty=rand(120,WORLD.h-120);}
+        else{n.tx=rand(120,WORLD.w-120);n.ty=pick(ROADS_Y)+rand(-65,65);}
+        if(Math.random()<0.16){n.bubble=pick(NPC_LINES);n.bubbleT=2.4;}
+        return;
+      }
+      tx=n.tx;ty=n.ty;
+    }
+    var dx=tx-n.x,dy=ty-n.y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d>4){
+      n.walk+=dt*(target?14:9);
+      if(Math.abs(dx)>6)n.face=dx>0?1:-1;
+      moveEntity(n,dx/d*sp*dt,dy/d*sp*dt,16);
+    }
+    if(target&&dist(n,target)<28){
+      var idx=bills.indexOf(target);
+      if(idx>=0){
+        bills.splice(idx,1);
+        state.fans++;updateHUD();
+        n.bubble='Shukriya Sheru Bhai! ❤️';n.bubbleT=2.4;n.heartT=1.8;
+        floater(n.x,n.y-64,'+1 Dost ❤️','#ff5fa2');
+        burst(n.x,n.y-40,'❤️',4);
+        checkMissions();
+      }
+    }
+  });
+
+  /* --- coins --- */
+  var hero=driving||player;
+  coins.forEach(function(cn){
+    cn.t+=dt;
+    if(dist(hero,cn)<(driving?58:40)){
+      state.money+=2000;updateHUD();sfx('coin');
+      floater(cn.x,cn.y-30,'+Rs. 2,000','#ffd94d');
+      burst(cn.x,cn.y,'🪙',5);
+      if(Math.random()<0.5){cn.x=pick(ROADS_X)+rand(-70,70);cn.y=rand(80,WORLD.h-80);}
+      else{cn.x=rand(80,WORLD.w-80);cn.y=pick(ROADS_Y)+rand(-70,70);}
+    }
+  });
+
+  /* --- particles & floaters --- */
+  for(var p=particles.length-1;p>=0;p--){
+    var pt=particles[p];pt.t+=dt;
+    pt.vy+=(pt.g||0)*dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;
+    if(pt.t>pt.life)particles.splice(p,1);
+  }
+  for(var f=floaters.length-1;f>=0;f--){
+    floaters[f].t+=dt;floaters[f].y-=42*dt;
+    if(floaters[f].t>1.6)floaters.splice(f,1);
+  }
+
+  /* --- camera --- */
+  var tx2=hero.x+(driving?Math.cos(driving.angle)*driving.speed*0.22:0);
+  var ty2=hero.y+(driving?Math.sin(driving.angle)*driving.speed*0.22:0);
+  cam.x+=(tx2-cam.x)*Math.min(1,dt*5);
+  cam.y+=(ty2-cam.y)*Math.min(1,dt*5);
+  cam.x=clamp(cam.x,Math.min(W/2,WORLD.w/2),Math.max(WORLD.w-W/2,WORLD.w/2));
+  cam.y=clamp(cam.y,Math.min(H/2,WORLD.h/2),Math.max(WORLD.h-H/2,WORLD.h/2));
+}
+
+/* ================= DRAW ================= */
+function drawPerson(x,y,o){
+  /* o: skin,shirt,hair,girl,face,walk,moving,dance,sheru */
+  var bounce=o.dance>0?Math.abs(Math.sin(performance.now()/130))*10:(o.moving?Math.abs(Math.sin(o.walk))*3:Math.sin(performance.now()/600+x)*1.2);
+  ctx.save();ctx.translate(x,y);
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  ctx.beginPath();ctx.ellipse(0,26,20,7,0,0,6.29);ctx.fill();
+  ctx.translate(0,-bounce);
+  if(o.dance>0)ctx.rotate(Math.sin(performance.now()/150)*0.14);
+  ctx.scale(o.face||1,1);
+  var legSwing=o.moving?Math.sin(o.walk)*9:0;
+  /* legs / shoes */
+  ctx.fillStyle=o.sheru?'#1c1608':'#33415e';
+  rr(ctx,-13+legSwing*0.4,8,10,19,4);ctx.fill();
+  rr(ctx,3-legSwing*0.4,8,10,19,4);ctx.fill();
+  ctx.fillStyle=o.sheru?'#f5b301':'#fff';
+  rr(ctx,-15+legSwing*0.4,24,14,6,3);ctx.fill();
+  rr(ctx,1-legSwing*0.4,24,14,6,3);ctx.fill();
+  /* body */
+  if(o.girl){
+    ctx.fillStyle=o.shirt;
+    ctx.beginPath();ctx.moveTo(-13,-18);ctx.lineTo(13,-18);ctx.lineTo(19,14);ctx.lineTo(-19,14);ctx.closePath();ctx.fill();
+  }else{
+    ctx.fillStyle=o.shirt;rr(ctx,-16,-20,32,32,10);ctx.fill();
+  }
+  if(o.sheru){
+    ctx.fillStyle='#ffd94d';rr(ctx,-16,-20,32,7,4);ctx.fill();
+    ctx.strokeStyle='#ffd94d';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(0,-12,10,0.25,Math.PI-0.25);ctx.stroke();
+    ctx.fillStyle='#ffd94d';ctx.beginPath();ctx.arc(0,0,4.5,0,6.29);ctx.fill();
+  }
+  /* arms */
+  ctx.strokeStyle=o.skin;ctx.lineWidth=8;ctx.lineCap='round';
+  var armSwing=o.moving?Math.sin(o.walk)*8:0;
+  ctx.beginPath();
+  if(o.dance>0){ctx.moveTo(-14,-14);ctx.lineTo(-24,-34);ctx.moveTo(14,-14);ctx.lineTo(24,-34);}
+  else{ctx.moveTo(-14,-14);ctx.lineTo(-20,-1+armSwing*0.5);ctx.moveTo(14,-14);ctx.lineTo(20,-1-armSwing*0.5);}
+  ctx.stroke();
+  /* head */
+  ctx.fillStyle=o.skin;
+  ctx.beginPath();ctx.arc(0,-34,16,0,6.29);ctx.fill();
+  /* hair */
+  ctx.fillStyle=o.hair;
+  ctx.beginPath();ctx.arc(0,-38,16.5,Math.PI*0.95,Math.PI*2.05);ctx.fill();
+  if(o.girl){rr(ctx,-19,-40,8,30,4);ctx.fill();rr(ctx,11,-40,8,30,4);ctx.fill();}
+  if(o.sheru){
+    /* sunglasses */
+    ctx.fillStyle='#111';
+    rr(ctx,-15,-40,13,9,4);ctx.fill();rr(ctx,2,-40,13,9,4);ctx.fill();
+    ctx.fillRect(-3,-37,6,3);
+    ctx.fillStyle='rgba(255,255,255,.55)';
+    ctx.fillRect(-12,-38,5,3);ctx.fillRect(5,-38,5,3);
+    /* smile + light beard */
+    ctx.strokeStyle='#7a4a21';ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(0,-27,7,0.3,Math.PI-0.3);ctx.stroke();
+    ctx.fillStyle='rgba(60,38,16,.85)';
+    ctx.beginPath();ctx.arc(0,-24,11,0.35,Math.PI-0.35);ctx.lineTo(6,-27);ctx.lineTo(-6,-27);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='#fff';ctx.lineWidth=2.4;
+    ctx.beginPath();ctx.arc(0,-28,6,0.35,Math.PI-0.35);ctx.stroke();
+  }else{
+    ctx.fillStyle='#1c1608';
+    ctx.beginPath();ctx.arc(-5.5,-34,2,0,6.29);ctx.arc(5.5,-34,2,0,6.29);ctx.fill();
+    ctx.strokeStyle='#7a4a21';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(0,-29,5.5,0.35,Math.PI-0.35);ctx.stroke();
+    ctx.fillStyle='rgba(255,120,150,.5)';
+    ctx.beginPath();ctx.arc(-10,-29,3.4,0,6.29);ctx.arc(10,-29,3.4,0,6.29);ctx.fill();
+  }
+  ctx.restore();
+}
+function drawCar(c,now){
+  var def=c.def,flying=(driving===c&&def.type==='heli');
+  /* shadow */
+  ctx.save();ctx.translate(c.x+(flying?34:8),c.y+(flying?52:12));ctx.rotate(c.angle);
+  ctx.fillStyle='rgba(0,0,0,'+(flying?0.22:0.3)+')';
+  rr(ctx,-c.l/2,-c.w/2,c.l,c.w,16);ctx.fill();ctx.restore();
+
+  ctx.save();
+  ctx.translate(c.x,c.y-(flying?44:0));
+  if(flying)ctx.scale(1.12,1.12);
+  ctx.rotate(c.angle);
+  var L=c.l,Wd=c.w;
+  if(def.type==='heli'){
+    ctx.fillStyle=def.color;
+    rr(ctx,-L/2,-7,L*0.62,14,7);ctx.fill();               /* tail */
+    ctx.fillStyle=def.color2;rr(ctx,-L/2-4,-16,10,32,4);ctx.fill();
+    ctx.beginPath();ctx.ellipse(14,0,38,27,0,0,6.29);ctx.fillStyle=def.color;ctx.fill();
+    ctx.beginPath();ctx.ellipse(30,0,20,19,0,0,6.29);ctx.fillStyle='#bfe6ff';ctx.fill();
+    ctx.fillStyle=def.color2;rr(ctx,-14,-27,30,8,4);ctx.fill();rr(ctx,-14,19,30,8,4);ctx.fill();
+    /* rotor */
+    ctx.save();ctx.translate(8,0);ctx.rotate(c.rotor);
+    ctx.strokeStyle='rgba(20,20,30,.85)';ctx.lineWidth=6;ctx.lineCap='round';
+    ctx.beginPath();ctx.moveTo(-72,0);ctx.lineTo(72,0);ctx.moveTo(0,-72);ctx.lineTo(0,72);ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle='#1c1608';ctx.beginPath();ctx.arc(8,0,7,0,6.29);ctx.fill();
+    ctx.restore();return;
+  }
+  /* wheels */
+  var wr=def.type==='monster'?17:11,ww=def.type==='monster'?16:9;
+  ctx.fillStyle='#14141c';
+  [[-L/2+16,-Wd/2],[L/2-16,-Wd/2],[-L/2+16,Wd/2],[L/2-16,Wd/2]].forEach(function(p){
+    rr(ctx,p[0]-wr/2,p[1]-ww/2,wr,ww,4);ctx.fill();
+  });
+  /* body */
+  ctx.fillStyle=def.color;rr(ctx,-L/2,-Wd/2,L,Wd,15);ctx.fill();
+  ctx.strokeStyle='rgba(0,0,0,.28)';ctx.lineWidth=2.5;rr(ctx,-L/2,-Wd/2,L,Wd,15);ctx.stroke();
+  ctx.fillStyle=def.color2;rr(ctx,-L/2+5,-Wd/2+5,L-10,7,4);ctx.fill();
+  /* cabin / details */
+  if(def.type==='bus'){
+    ctx.fillStyle='#bfe6ff';
+    for(var i=0;i<5;i++){rr(ctx,-L/2+16+i*24,-Wd/2+7,18,12,3);ctx.fill();rr(ctx,-L/2+16+i*24,Wd/2-19,18,12,3);ctx.fill();}
+    ctx.fillStyle='#fff';ctx.font='800 15px "Baloo 2",sans-serif';ctx.textAlign='center';
+    ctx.fillText('SHERU BUS',0,5);
+  }else if(def.type==='pickup'){
+    ctx.fillStyle='rgba(0,0,0,.35)';rr(ctx,-L/2+7,-Wd/2+7,L*0.42,Wd-14,7);ctx.fill();
+    ctx.fillStyle='#bfe6ff';rr(ctx,2,-Wd/2+7,26,Wd-14,7);ctx.fill();
+  }else{
+    var cabX=def.type==='limo'?-L*0.30:-L*0.22,cabL=def.type==='limo'?L*0.52:L*0.46;
+    ctx.fillStyle='rgba(0,0,0,.22)';rr(ctx,cabX,-Wd/2+6,cabL,Wd-12,11);ctx.fill();
+    ctx.fillStyle='#bfe6ff';rr(ctx,cabX+cabL-17,-Wd/2+8,14,Wd-16,6);ctx.fill();   /* windshield */
+    ctx.fillStyle='#8fd0f5';rr(ctx,cabX+3,-Wd/2+8,11,Wd-16,5);ctx.fill();
+    ctx.fillStyle=def.color;rr(ctx,cabX+16,-Wd/2+8,cabL-36,Wd-16,7);ctx.fill();    /* roof */
+    if(def.id==='gold'){ctx.font='19px sans-serif';ctx.textAlign='center';ctx.fillText('👑',cabX+cabL/2,7);}
+    if(def.type==='race'){ctx.fillStyle='#fff';ctx.font='800 22px "Baloo 2",sans-serif';ctx.textAlign='center';ctx.fillText('1',L/2-20,8);}
+    if(def.type==='taxi'){
+      ctx.fillStyle='#1c1608';rr(ctx,cabX+cabL/2-17,-10,34,20,5);ctx.fill();
+      ctx.fillStyle='#ffd21f';ctx.font='800 13px "Baloo 2",sans-serif';ctx.textAlign='center';
+      ctx.fillText('TAXI',cabX+cabL/2,5);
+    }
+    if(def.type==='police'){
+      var on=Math.floor(now/220)%2===0;
+      ctx.fillStyle=on?'#e02323':'#7a1010';rr(ctx,cabX+cabL/2-16,-13,15,26,5);ctx.fill();
+      ctx.fillStyle=on?'#123a7a':'#2f7bff';rr(ctx,cabX+cabL/2+1,-13,15,26,5);ctx.fill();
+      ctx.fillStyle='#1663c7';rr(ctx,-L/2+6,-Wd/2+4,20,Wd-8,5);ctx.fill();
+    }
+    if(def.type==='sports'||def.type==='race'){
+      ctx.fillStyle='rgba(0,0,0,.4)';rr(ctx,-L/2+2,-Wd/2-2,13,Wd+4,5);ctx.fill(); /* spoiler */
+      ctx.fillStyle='#fff';rr(ctx,-L/2+16,-4,L-34,8,4);ctx.fill();               /* stripe */
+    }
+    if(def.type==='jeep'){
+      ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=4;
+      rr(ctx,cabX,-Wd/2+6,cabL,Wd-12,9);ctx.stroke();
+      ctx.fillStyle='#1c1608';ctx.beginPath();ctx.arc(-L/2+2,0,12,0,6.29);ctx.fill();
+      ctx.fillStyle='#cfd6e4';ctx.beginPath();ctx.arc(-L/2+2,0,5,0,6.29);ctx.fill();
+    }
+  }
+  /* headlights */
+  ctx.fillStyle='#fff6bf';
+  ctx.beginPath();ctx.arc(L/2-4,-Wd/2+10,5.5,0,6.29);ctx.arc(L/2-4,Wd/2-10,5.5,0,6.29);ctx.fill();
+  ctx.fillStyle='#e02323';
+  ctx.beginPath();ctx.arc(-L/2+4,-Wd/2+10,4.5,0,6.29);ctx.arc(-L/2+4,Wd/2-10,4.5,0,6.29);ctx.fill();
+  ctx.restore();
+}
+function nameTag(x,y,text,gold){
+  ctx.save();
+  ctx.font='800 '+(gold?15:12)+'px "Baloo 2",sans-serif';
+  var w=ctx.measureText(text).width+18;
+  ctx.fillStyle=gold?'rgba(20,14,2,.88)':'rgba(255,255,255,.88)';
+  rr(ctx,x-w/2,y-(gold?13:11),w,gold?24:20,12);ctx.fill();
+  if(gold){ctx.strokeStyle='#ffd94d';ctx.lineWidth=2;rr(ctx,x-w/2,y-13,w,24,12);ctx.stroke();}
+  ctx.fillStyle=gold?'#ffd94d':'#3a2a00';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(text,x,y+1);
+  ctx.restore();
+}
+function bubble(x,y,text){
+  ctx.save();
+  ctx.font='700 14px "Baloo 2",sans-serif';
+  var w=ctx.measureText(text).width+20;
+  ctx.fillStyle='rgba(255,255,255,.96)';
+  rr(ctx,x-w/2,y-17,w,30,14);ctx.fill();
+  ctx.beginPath();ctx.moveTo(x-6,y+12);ctx.lineTo(x+6,y+12);ctx.lineTo(x,y+22);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#1c1608';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(text,x,y-1);
+  ctx.restore();
+}
+
+function draw(now){
+  ctx.fillStyle='#7ec850';ctx.fillRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(W/2-cam.x,H/2-cam.y);
+  var vx0=cam.x-W/2-80,vx1=cam.x+W/2+80,vy0=cam.y-H/2-80,vy1=cam.y+H/2+80;
+  /* mow stripes */
+  ctx.fillStyle='rgba(255,255,255,.07)';
+  for(var sx=Math.floor(vx0/150)*150;sx<vx1;sx+=300)ctx.fillRect(sx,vy0,150,vy1-vy0);
+  /* park */
+  ctx.fillStyle='#5fbf5a';rr(ctx,PARK.x,PARK.y,PARK.w,PARK.h,26);ctx.fill();
+  ctx.strokeStyle='#e8d9a8';ctx.lineWidth=20;
+  ctx.beginPath();ctx.moveTo(PARK.x,PARK.y+PARK.h/2);ctx.lineTo(PARK.x+PARK.w,PARK.y+PARK.h/2);
+  ctx.moveTo(PARK.x+PARK.w/2,PARK.y);ctx.lineTo(PARK.x+PARK.w/2,PARK.y+PARK.h);ctx.stroke();
+  var fx=PARK.x+PARK.w/2,fy=PARK.y+PARK.h/2;
+  ctx.fillStyle='#cfd6e4';ctx.beginPath();ctx.arc(fx,fy,52,0,6.29);ctx.fill();
+  ctx.fillStyle='#4db8e8';ctx.beginPath();ctx.arc(fx,fy,43,0,6.29);ctx.fill();
+  ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;
+  for(var wi=0;wi<3;wi++){ctx.beginPath();ctx.arc(fx,fy,12+wi*11+Math.sin(now/300+wi)*2.5,0,6.29);ctx.stroke();}
+  ctx.font='30px sans-serif';ctx.textAlign='center';ctx.fillText('⛲',fx,fy+10);
+  ctx.font='800 19px "Baloo 2",sans-serif';ctx.fillStyle='#14532d';
+  ctx.fillText('🌳 SHERU PARK 🌳',fx,PARK.y+34);
+  for(var fl=0;fl<26;fl++){
+    var fxx=PARK.x+24+((fl*137)%(PARK.w-48)),fyy=PARK.y+24+((fl*211)%(PARK.h-48));
+    ctx.font='16px sans-serif';ctx.fillText(fl%2?'🌸':'🌼',fxx,fyy);
+  }
+  /* roads */
+  ROADS_X.forEach(function(x){
+    ctx.fillStyle='#cbbfa5';ctx.fillRect(x-ROAD_W/2-12,0,ROAD_W+24,WORLD.h);
+    ctx.fillStyle='#3c4048';ctx.fillRect(x-ROAD_W/2,0,ROAD_W,WORLD.h);
+  });
+  ROADS_Y.forEach(function(y){
+    ctx.fillStyle='#cbbfa5';ctx.fillRect(0,y-ROAD_W/2-12,WORLD.w,ROAD_W+24);
+    ctx.fillStyle='#3c4048';ctx.fillRect(0,y-ROAD_W/2,WORLD.w,ROAD_W);
+  });
+  ctx.fillStyle='#ffd94d';
+  ROADS_X.forEach(function(x){for(var y=16;y<WORLD.h;y+=64)ctx.fillRect(x-4,y,8,34);});
+  ROADS_Y.forEach(function(y){for(var x=16;x<WORLD.w;x+=64)ctx.fillRect(x,y-4,34,8);});
+  /* world edge */
+  ctx.strokeStyle='#4a7c2f';ctx.lineWidth=14;ctx.strokeRect(0,0,WORLD.w,WORLD.h);
+
+  /* coins */
+  coins.forEach(function(cn){
+    if(cn.x<vx0||cn.x>vx1||cn.y<vy0||cn.y>vy1)return;
+    var bob=Math.sin(cn.t*3.4)*4,sq=Math.abs(Math.cos(cn.t*2.6))*0.75+0.25;
+    ctx.save();ctx.translate(cn.x,cn.y+bob);ctx.scale(sq,1);
+    ctx.fillStyle='#ffd21f';ctx.beginPath();ctx.arc(0,0,15,0,6.29);ctx.fill();
+    ctx.strokeStyle='#b07d00';ctx.lineWidth=3;ctx.stroke();
+    ctx.fillStyle='#8a5f00';ctx.font='800 15px "Baloo 2",sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('Rs',0,1);
+    ctx.restore();
+  });
+
+  /* buildings */
+  buildings.forEach(function(b){
+    if(b.x+b.w<vx0||b.x>vx1||b.y+b.h<vy0||b.y>vy1)return;
+    ctx.fillStyle='rgba(0,0,0,.22)';rr(ctx,b.x+10,b.y+14,b.w,b.h,14);ctx.fill();
+    ctx.fillStyle=b.color;rr(ctx,b.x,b.y,b.w,b.h,14);ctx.fill();
+    ctx.fillStyle=b.roof;rr(ctx,b.x+13,b.y+13,b.w-26,b.h-46,10);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=3;
+    for(var lx=b.x+34;lx<b.x+b.w-24;lx+=42){
+      ctx.beginPath();ctx.moveTo(lx,b.y+18);ctx.lineTo(lx,b.y+b.h-38);ctx.stroke();
+    }
+    if(b.mahal){
+      [[b.x+52,b.y+58],[b.x+b.w-52,b.y+58],[b.x+b.w/2,b.y+66]].forEach(function(p,i){
+        ctx.fillStyle='#fff7dd';ctx.beginPath();ctx.arc(p[0],p[1],i===2?40:27,0,6.29);ctx.fill();
+        ctx.fillStyle='#f5b301';ctx.beginPath();ctx.arc(p[0],p[1],i===2?31:20,Math.PI,0);ctx.fill();
+        ctx.font=(i===2?'30px':'21px')+' sans-serif';ctx.textAlign='center';
+        ctx.fillText('🚩',p[0]+8,p[1]-(i===2?34:24));
+      });
+    }
+    /* sign */
+    ctx.font='800 '+(b.mahal?21:16)+'px "Baloo 2",sans-serif';
+    var sw=ctx.measureText(b.label).width+26;
+    ctx.fillStyle=b.mahal?'#1c1608':'rgba(255,255,255,.94)';
+    rr(ctx,b.x+b.w/2-sw/2,b.y+b.h-34,sw,26,9);ctx.fill();
+    ctx.fillStyle=b.mahal?'#ffd94d':'#3a2a00';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(b.label,b.x+b.w/2,b.y+b.h-20);
+  });
+
+  /* trees */
+  trees.forEach(function(t){
+    if(t.x<vx0||t.x>vx1||t.y<vy0||t.y>vy1)return;
+    ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(t.x+5,t.y+9,t.r*0.9,t.r*0.42,0,0,6.29);ctx.fill();
+    ctx.fillStyle='#7a4a21';ctx.fillRect(t.x-4,t.y-2,8,15);
+    ctx.fillStyle='#2e8b3a';ctx.beginPath();ctx.arc(t.x,t.y-14,t.r,0,6.29);ctx.fill();
+    ctx.fillStyle='#3fae4c';ctx.beginPath();ctx.arc(t.x-t.r*0.4,t.y-24,t.r*0.62,0,6.29);ctx.fill();
+    ctx.fillStyle='#57c964';ctx.beginPath();ctx.arc(t.x+t.r*0.32,t.y-28,t.r*0.48,0,6.29);ctx.fill();
+  });
+
+  /* landed / flying bills */
+  bills.forEach(function(b){
+    ctx.fillStyle='rgba(0,0,0,.22)';
+    ctx.beginPath();ctx.ellipse(b.x,b.y+4,17,6,0,0,6.29);ctx.fill();
+    ctx.save();ctx.translate(b.x,b.y-b.h);ctx.rotate(b.rot);
+    ctx.fillStyle='#2fae5f';rr(ctx,-19,-10,38,20,3);ctx.fill();
+    ctx.strokeStyle='#14663a';ctx.lineWidth=2;rr(ctx,-19,-10,38,20,3);ctx.stroke();
+    ctx.fillStyle='#eafff1';ctx.font='800 11px "Baloo 2",sans-serif';
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('5000',0,0);
+    ctx.restore();
+  });
+
+  /* entities sorted by y */
+  var ents=[];
+  cars.forEach(function(c){ents.push({y:c.y,kind:'car',o:c});});
+  npcs.forEach(function(n){ents.push({y:n.y,kind:'npc',o:n});});
+  if(!driving)ents.push({y:player.y,kind:'player',o:player});
+  ents.sort(function(a,b){return a.y-b.y;});
+  ents.forEach(function(e){
+    if(e.kind==='car'){
+      drawCar(e.o,now);
+      if(driving===e.o)nameTag(e.o.x,e.o.y-64,'👑 SHERU BHAI',true);
+      else if(nearCar===e.o)nameTag(e.o.x,e.o.y-58,'⬇ BAITHO!',false);
+    }else if(e.kind==='npc'){
+      var n=e.o;
+      drawPerson(n.x,n.y,{skin:n.skin,shirt:n.shirt,hair:n.hair,girl:n.girl,face:n.face,
+        walk:n.walk,moving:n.wait<=0,dance:0});
+      if(dist(n,player)<300)nameTag(n.x,n.y-66,n.name,false);
+      if(n.heartT>0){ctx.font='22px sans-serif';ctx.textAlign='center';
+        ctx.fillText('❤️',n.x+22,n.y-52-Math.sin(now/180)*4);}
+    }else{
+      drawPerson(player.x,player.y,{skin:'#e0ac7e',shirt:'#1c1608',hair:'#14100a',
+        face:player.face,walk:player.walk,moving:player.moving,dance:player.dance,sheru:true});
+      nameTag(player.x,player.y-72,'👑 SHERU BHAI',true);
+    }
+  });
+  /* speech bubbles on top */
+  npcs.forEach(function(n){
+    if(n.bubbleT>0&&n.bubble)bubble(n.x,n.y-96,n.bubble);
+  });
+
+  /* particles & floaters */
+  particles.forEach(function(p){
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot||0);
+    ctx.globalAlpha=clamp(1-p.t/p.life,0,1);
+    ctx.font=p.size+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillText(p.emoji,0,0);ctx.restore();
+  });
+  floaters.forEach(function(f){
+    ctx.save();ctx.globalAlpha=clamp(1.6-f.t,0,1);
+    ctx.font='800 19px "Baloo 2",sans-serif';ctx.textAlign='center';
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.55)';
+    ctx.strokeText(f.text,f.x,f.y);ctx.fillStyle=f.color;ctx.fillText(f.text,f.x,f.y);
+    ctx.restore();
+  });
+  ctx.restore();
+
+  /* minimap */
+  var mw=mini.width,mh=mini.height,sx=mw/WORLD.w,sy=mh/WORLD.h;
+  mctx.fillStyle='#5da843';mctx.fillRect(0,0,mw,mh);
+  mctx.fillStyle='#3c4048';
+  ROADS_X.forEach(function(x){mctx.fillRect((x-ROAD_W/2)*sx,0,ROAD_W*sx,mh);});
+  ROADS_Y.forEach(function(y){mctx.fillRect(0,(y-ROAD_W/2)*sy,mw,ROAD_W*sy);});
+  mctx.fillStyle='#f5b301';mctx.fillRect(403*sx,38*sy,402*sx,159*sy);
+  cars.forEach(function(c){mctx.fillStyle=c.def.color;
+    mctx.beginPath();mctx.arc(c.x*sx,c.y*sy,5,0,6.29);mctx.fill();
+    mctx.strokeStyle='#fff';mctx.lineWidth=1.6;mctx.stroke();});
+  npcs.forEach(function(n){mctx.fillStyle='#ff8fb8';
+    mctx.beginPath();mctx.arc(n.x*sx,n.y*sy,3.4,0,6.29);mctx.fill();});
+  mctx.fillStyle='#fff';mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,8,0,6.29);mctx.fill();
+  mctx.fillStyle='#f5b301';mctx.beginPath();mctx.arc(player.x*sx,player.y*sy,5.6,0,6.29);mctx.fill();
+}
+
+/* ================= LOOP / START ================= */
+function frame(now){
+  var dt=Math.min((now-lastT)/1000,0.033);lastT=now;
+  if(state.started&&!state.phoneOpen)update(dt,now);
+  draw(now);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+document.getElementById('playBtn').addEventListener('click',function(){
+  initAudio();if(AC&&AC.state==='suspended')AC.resume();
+  state.started=true;
+  document.getElementById('start').style.display='none';
+  sfx('win');
+  burst(player.x,player.y-50,'⭐',18);
+  toast('👑 Assalam-o-Alaikum Sheru Bhai! PAISA UDAO dabao!',3800);
+  npcs.forEach(function(n,i){
+    if(i<5){n.bubble=pick(NPC_LINES);n.bubbleT=3;}
+  });
+});
+canvas.addEventListener('pointerdown',function(){if(AC&&AC.state==='suspended')AC.resume();});
+document.addEventListener('gesturestart',function(e){e.preventDefault();});
+</script>
+</body>
+</html>
